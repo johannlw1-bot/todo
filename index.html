@@ -314,7 +314,7 @@ function party(text,big){
   document.body.append(el);
   setTimeout(()=>{try{navigator.vibrate?.(big?[60,80,60,80,140]:[60,80,60])}catch(e){}},40);
   const close=()=>{if(!el.isConnected||el.classList.contains('out'))return;el.classList.add('out');setTimeout(()=>el.remove(),350)};
-  el.addEventListener('click',close);setTimeout(close,big?5500:4200);
+  setTimeout(close,big?5500:4200);
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   const cv=el.querySelector('canvas'),dpr=Math.min(devicePixelRatio||1,2),W=innerWidth,H=innerHeight;
   cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
