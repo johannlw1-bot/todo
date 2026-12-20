@@ -184,14 +184,14 @@ function defaults(){
   const A=[1,2,3,4,5],L=[1,3,5];
   const daily=[['Atemübung','kk',A],['Duolingo','kk',L],['lesen','kk',L],['kaltes Wasser','kk',A],['Bewegung','kk',L],['Hausrunde','hh',A],['Staub saugen','hh',L],['Blume','hh',L],['Wäsche','hh',L]].map(([n,g,d])=>({id:uid(),n,g,d:[...d]}));
   const wk=(g,a)=>a.map(n=>({id:uid(),n,g}));
-  const week=[...wk('dig',['Noten','Bilder','CD/DVD','Dropbox','SMS','Telefonliste','Telefonliste WhatsApp','WhatsApp','Email hotmail','Email MS','Email gmail','Email iCloud','Buchhaltung','FB','I','Spond','WebUntis','Diktiergerät','Dateien','Sibelius/iPad/iCloud']),...wk('fot',['Mama/Papa','Johann','Simon','Galerie']),...wk('rau',['Stiege 1. Stock','Wohnzimmer','Küche','Speis','Vorraum','Kellerstiege','Büro Alex','Büro Hansi','Technikraum','Auto','Außenbereich'])];
+  const week=[...wk('dig',['Noten','Bilder','CD/DVD','Dropbox','SMS','Telefonliste','Telefonliste WhatsApp','WhatsApp','Email hotmail','Email MS','Email gmail','Email iCloud','Buchhaltung','FB','I','Spond','WebUntis','Diktiergerät','Dateien','Sibelius/iPad/iCloud']),...wk('rau',['Mama/Papa','Johann','Simon','Galerie','Stiege 1. Stock','Wohnzimmer','Küche','Speis','Vorraum','Kellerstiege','Büro Alex','Büro Hansi','Technikraum','Auto','Außenbereich'])];
   const month=['Dachboden','Unter der Stiege'].map(n=>({id:uid(),n}));
   return{ueben:4,uDays:[1,2,3,4,5],daily,week,month,gd:{kk:'Körper & Kopf',hh:'Haushalt'},gw:{dig:'Digital',fot:'Fotos',rau:'Räume'},mname:'Diesen Monat'};
 }
 function norm(s){
   if(!s||!s.cfg||!Array.isArray(s.cfg.daily)||!Array.isArray(s.cfg.week)||!Array.isArray(s.cfg.month))return null;
   const D=defaults();
-  s.cfg.gd={...D.gd,...s.cfg.gd};s.cfg.gw={...D.gw,...s.cfg.gw};s.cfg.mname??=D.mname;if(s.cfg.mname==='Jeden Monat')s.cfg.mname=D.mname;s.cfg.ueben??=4;s.cfg.uDays??=[1,2,3,4,5];s.once??={};
+  s.cfg.gd={...D.gd,...s.cfg.gd};s.cfg.gw={...D.gw,...s.cfg.gw};s.cfg.mname??=D.mname;if(s.cfg.mname==='Jeden Monat')s.cfg.mname=D.mname;s.cfg.ueben??=4;s.cfg.uDays??=[1,2,3,4,5];s.cfg.week.forEach(x=>{if(x.g==='fot')x.g='rau'});s.once??={};
   s.log??={};s.log.d??={};s.log.w??={};s.log.m??={};s.ui??={};s.ui.open??={};s.start??=key(today());
   return s;
 }
@@ -266,7 +266,7 @@ function vWoche(){
   const t=today(),mon=monday(t),sun=addD(mon,6),wk=weekKey(t),r=S.log.w[wk]||{},all=allW(),dn=all.filter(x=>r[x.id]).length,left=7-((t.getDay()+6)%7);
   const range=mon.getMonth()===sun.getMonth()?`${mon.getDate()}.–${sun.getDate()}.${sun.getMonth()+1}.`:`${mon.getDate()}.${mon.getMonth()+1}.–${sun.getDate()}.${sun.getMonth()+1}.`;
   let h=hero(`Diese Woche · KW ${isoWeek(t)[1]}`,[range],[[`${dn}/${all.length}`,'erledigt'],[left,left===1?'Tag übrig':'Tage übrig']],'wk')+bar(dn,all.length);
-  for(const g of['dig','fot','rau'])h+=listCard(S.cfg.gw[g],WCOL[g],S.cfg.week.filter(x=>x.g===g),id=>!!r[id],'w',g);
+  for(const g of['dig','rau'])h+=listCard(S.cfg.gw[g],WCOL[g],S.cfg.week.filter(x=>x.g===g),id=>!!r[id],'w',g);
   h+=listCard('Nur diese Woche','var(--peach)',onceOf(wk),id=>!!r[id],'w',null,'odel',wk);
   if(!all.length)h+=`<article class="card empty" style="--c:var(--lav)"><p>Noch keine Wochenaufgaben.</p></article>`;
   return h+`<button class="addonce" data-act="oadd" data-k="${wk}">+ Aufgabe nur für diese Woche</button>`;
@@ -355,7 +355,7 @@ function editSheet(focusId){
     body=eblock('ue','var(--peach)','<span class="gname">Üben</span>',hrs(S.cfg.ueben/2).replace(' Std.',' Std./Tag'),`<div class="uerow"><span>Halbe Stunden pro Tag</span><div class="step"><button data-act="ue" data-v="-1" aria-label="Weniger">−</button><b>${S.cfg.ueben}</b><button data-act="ue" data-v="1" aria-label="Mehr">+</button></div></div><p class="note" style="color:inherit;opacity:.7;margin:8px 4px 4px">An diesen Tagen:</p><div class="dtog">${[1,2,3,4,5,6,0].map(d=>`<button class="${S.cfg.uDays.includes(d)?'on':''}" data-act="udt" data-d="${d}" aria-pressed="${S.cfg.uDays.includes(d)}">${DAYS[d]}</button>`).join('')}</div>`);
     for(const g of['kk','hh']){const it=S.cfg.daily.filter(x=>x.g===g);body+=eblock(g,DCOL[g],`<input class="gname" data-gd="${g}" value="${esc(S.cfg.gd[g])}" aria-label="Name der Gruppe">`,cnt(it.length),it.map(x=>itemRow(x,'daily')).join('')+`<button class="add" data-act="add" data-l="daily" data-g="${g}">+ Aufgabe</button>`)}
   }else if(tab==='week'){
-    for(const g of['dig','fot','rau']){const it=S.cfg.week.filter(x=>x.g===g);body+=eblock(g,WCOL[g],`<input class="gname" data-gw="${g}" value="${esc(S.cfg.gw[g])}" aria-label="Name der Gruppe">`,cnt(it.length),it.map(x=>itemRow(x,'week')).join('')+`<button class="add" data-act="add" data-l="week" data-g="${g}">+ Aufgabe</button>`)}
+    for(const g of['dig','rau']){const it=S.cfg.week.filter(x=>x.g===g);body+=eblock(g,WCOL[g],`<input class="gname" data-gw="${g}" value="${esc(S.cfg.gw[g])}" aria-label="Name der Gruppe">`,cnt(it.length),it.map(x=>itemRow(x,'week')).join('')+`<button class="add" data-act="add" data-l="week" data-g="${g}">+ Aufgabe</button>`)}
   }else{
     body=eblock('mon','var(--peach)',`<input class="gname" data-mn="1" value="${esc(S.cfg.mname)}" aria-label="Name der Gruppe">`,cnt(S.cfg.month.length),S.cfg.month.map(x=>itemRow(x,'month')).join('')+`<button class="add" data-act="add" data-l="month">+ Aufgabe</button>`);
   }
