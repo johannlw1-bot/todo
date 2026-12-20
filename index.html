@@ -321,11 +321,19 @@ function party(text,big){
   const P=[];
   const burst=n=>{for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,v=5+Math.random()*10;P.push({x:W/2,y:H/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v-3,r:(Math.random()-.5)*.8,vr:(Math.random()-.5)*.12,z:12+Math.random()*18,col:HC[i%HC.length],t:0})}};
   const heart=z=>{c.translate(0,-z/2);c.beginPath();c.moveTo(0,z*.3);c.bezierCurveTo(0,0,-z/2,0,-z/2,z*.3);c.bezierCurveTo(-z/2,z*.6,0,z*.75,0,z);c.bezierCurveTo(0,z*.75,z/2,z*.6,z/2,z*.3);c.bezierCurveTo(z/2,0,0,0,0,z*.3);c.fill()};
-  burst(big?65:45);if(big)setTimeout(()=>burst(55),550);
-  const end=performance.now()+(big?3400:2700);
-  const tick=now=>{c.clearRect(0,0,W,H);
-    for(const p of P){p.vy+=.2;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.t++;const a=Math.max(0,1-p.t/140);if(!a)continue;c.save();c.globalAlpha=a;c.translate(p.x,p.y);c.rotate(p.r);c.fillStyle=p.col;heart(p.z);c.restore()}
-    if(now<end&&el.isConnected)requestAnimationFrame(tick)};
+  const dur=big?5500:4200,start=performance.now();
+  const shoot=(n,x,y,ang,spread,sp)=>{for(let i=0;i<n;i++){const a=ang+(Math.random()-.5)*spread,v=sp*(.6+Math.random()*.8);P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:(Math.random()-.5)*.8,vr:(Math.random()-.5)*.12,z:12+Math.random()*18,col:HC[(Math.random()*HC.length)|0],t:0})}};
+  shoot(big?70:50,W/2,H/2,0,Math.PI*2,11);
+  let last=start,side=0;
+  const tick=now=>{
+    const el2=now-start;
+    if(el2<dur-900&&now-last>(big?70:90)){last=now;side++;
+      if(side%2===0)shoot(big?16:12,W/2,H/2,0,Math.PI*2,10);
+      else{const left=side%4===1;shoot(big?9:7,left?-10:W+10,H*.95,left?-Math.PI/2.6:-Math.PI*1.6/2.6,.45,17)}}
+    for(let i=P.length-1;i>=0;i--){const p=P[i];p.vy+=.2;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.t++;if(p.t>140||p.y>H+60||P.length>400)P.splice(i,1)}
+    c.clearRect(0,0,W,H);
+    for(const p of P){c.save();c.globalAlpha=Math.max(0,1-p.t/140);c.translate(p.x,p.y);c.rotate(p.r);c.fillStyle=p.col;heart(p.z);c.restore()}
+    if(el2<dur&&el.isConnected)requestAnimationFrame(tick)};
   requestAnimationFrame(tick);
 }
 
