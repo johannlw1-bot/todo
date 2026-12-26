@@ -189,7 +189,7 @@ const hrs=h=>String(h).replace('.',',')+' Std.';
 
 function defaults(){
   const A=[1,2,3,4,5],L=[1,3,5];
-  const daily=[['Atemübung','kk',A],['Duolingo','kk',L],['lesen','kk',L],['kaltes Wasser','kk',A],['Bewegung','kk',L],['Hausrunde','hh',A],['Staub saugen','hh',L],['Blume','hh',L],['Wäsche','hh',L]].map(([n,g,d])=>({id:uid(),n,g,d:[...d]}));
+  const daily=[['Atemübung','kk',A],['Englisch','kk',L],['lesen','kk',L],['kaltes Wasser','kk',A],['Bewegung','kk',L],['Hausrunde','hh',A],['Staub saugen','hh',L],['Blume','hh',L],['Wäsche','hh',L]].map(([n,g,d])=>({id:uid(),n,g,d:[...d]}));
   const wk=(g,a)=>a.map(n=>({id:uid(),n,g}));
   const week=[...wk('dig',['Noten','Bilder','CD/DVD','Dropbox','SMS','Telefonliste','Telefonliste WhatsApp','WhatsApp','Email hotmail','Email MS','Email gmail','Email iCloud','Buchhaltung','FB','I','Spond','WebUntis','Diktiergerät','Dateien','Sibelius/iPad/iCloud']),...wk('rau',['Mama/Papa','Johann','Simon','Galerie','Stiege 1. Stock','Wohnzimmer','Küche','Speis','Vorraum','Kellerstiege','Büro Alex','Büro Hansi','Technikraum','Auto','Außenbereich'])];
   const month=['Dachboden','Unter der Stiege'].map(n=>({id:uid(),n}));
