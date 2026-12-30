@@ -246,10 +246,10 @@ function listCard(name,c,items,isDone,act,gk,delAct,okey,delIds){
   return`<article class="card${gk?' fold':''}${open?' open':''}" style="--c:${c}">${head}${list}</article>`;
 }
 
-let anim='',ahead=60;
+let anim='',stripTo=null;
 const chip=x=>{const k=key(x),tk=key(today()),fr=frac(x),p=fr.total?fr.done/fr.total*100:0,wd=x.getDay();
   return`<button class="chip${wd===0||wd===6?' we':''}${k===sel?' sel':''}${k===tk?' now':''}${p===100?' full':''}${fr.total?'':' none'}" data-act="day" data-k="${k}" aria-label="${DAYN[wd]} ${x.getDate()}. ${MONL[x.getMonth()]}"><small>${DAYS[wd]}</small><b>${x.getDate()}</b><span class="mini"><i style="width:${p}%"></i></span></button>`};
-const stripEnd=(d,t)=>addD(d>t?d:t,ahead);
+const stripEnd=(d,t)=>{const b=addD(d>t?d:t,60);if(!stripTo||stripTo<b)stripTo=b;return stripTo};
 function chips(d,t){let st=parse(S.start);if(st>t)st=t;if(d<st)st=d;let h='';for(let x=st,e=stripEnd(d,t);x<=e;x=addD(x,1))h+=chip(x);return h}
 function vHeute(){
   const t=today(),tk=key(t),d=parse(sel),dow=d.getDay(),rec=S.log.d[sel]||{},n=uN(dow),uc=uCount(sel),f=frac(d);
@@ -470,7 +470,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
   const k=key(today()),away=hiddenAt&&Date.now()-hiddenAt>10*60*1000;
   if(k!==lastDay||away){lastDay=k;sel=k;if(!editing&&$('#sheet').hidden){view='heute';render();scrollTo(0,0)}}});
 document.addEventListener('scroll',e=>{const st=e.target;if(!st.classList?.contains('strip'))return;
-  if(st.scrollLeft+st.clientWidth>st.scrollWidth-300){const d=parse(sel),t=today(),from=addD(stripEnd(d,t),1);ahead+=60;let h='';for(let x=from,e2=stripEnd(d,t);x<=e2;x=addD(x,1))h+=chip(x);st.insertAdjacentHTML('beforeend',h)}},true);
+  if(stripTo&&st.scrollLeft+st.clientWidth>st.scrollWidth-300){const from=addD(stripTo,1);stripTo=addD(stripTo,60);let h='';for(let x=from;x<=stripTo;x=addD(x,1))h+=chip(x);st.insertAdjacentHTML('beforeend',h)}},true);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
