@@ -208,7 +208,7 @@ let S=load();
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 save();
 
-let view=['heute','woche','monat'].includes(S.ui.view)?S.ui.view:'heute';
+let view='heute';
 let sel=key(today()),lastDay=sel,just=null,editing=false,installEvt=null;
 
 const dayTasks=dow=>S.cfg.daily.filter(t=>t.d.includes(dow));
@@ -246,18 +246,18 @@ function listCard(name,c,items,isDone,act,gk,delAct,okey,delIds){
   return`<article class="card${gk?' fold':''}${open?' open':''}" style="--c:${c}">${head}${list}</article>`;
 }
 
-let anim='';
+let anim='',ahead=60;
+const chip=x=>{const k=key(x),tk=key(today()),fr=frac(x),p=fr.total?fr.done/fr.total*100:0,wd=x.getDay();
+  return`<button class="chip${wd===0||wd===6?' we':''}${k===sel?' sel':''}${k===tk?' now':''}${p===100?' full':''}${fr.total?'':' none'}" data-act="day" data-k="${k}" aria-label="${DAYN[wd]} ${x.getDate()}. ${MONL[x.getMonth()]}"><small>${DAYS[wd]}</small><b>${x.getDate()}</b><span class="mini"><i style="width:${p}%"></i></span></button>`};
+const stripEnd=(d,t)=>addD(d>t?d:t,ahead);
+function chips(d,t){let st=parse(S.start);if(st>t)st=t;if(d<st)st=d;let h='';for(let x=st,e=stripEnd(d,t);x<=e;x=addD(x,1))h+=chip(x);return h}
 function vHeute(){
   const t=today(),tk=key(t),d=parse(sel),dow=d.getDay(),rec=S.log.d[sel]||{},n=uN(dow),uc=uCount(sel),f=frac(d);
   const rel=sel===tk?'Heute, ':sel===key(addD(t,1))?'Morgen, ':sel===key(addD(t,-1))?'Gestern, ':'';
   const small=`<span>${rel}${DAYN[dow]}</span>`+(sel!==tk?'<button class="back" data-act="today">Zu heute</button>':'');
   let h=f.total?hero(small,[d.getDate(),MON[d.getMonth()]],[[`${f.done}/${f.total}`,'erledigt'],n?[hrs(uc/2),sel===tk?'heute geübt':'geübt']:[openWeek(),'Wochenaufgaben offen']])+bar(f.done,f.total)
     :hero(small,[d.getDate(),MON[d.getMonth()]],[[openWeek(),'Wochenaufgaben offen'],[openMonth(),'Monatsaufgaben offen']])+bar(0,0);
-  const from=addD(d<t?d:t,-35),to=addD(d>t?d:t,35);
-  let chips='';
-  for(let x=from;x<=to;x=addD(x,1)){const k=key(x),fr=frac(x),p=fr.total?fr.done/fr.total*100:0,wd=x.getDay();
-    chips+=`<button class="chip${wd===0||wd===6?' we':''}${k===sel?' sel':''}${k===tk?' now':''}${p===100?' full':''}${fr.total?'':' none'}" data-act="day" data-k="${k}" aria-label="${DAYN[wd]} ${x.getDate()}. ${MONL[x.getMonth()]}"><small>${DAYS[wd]}</small><b>${x.getDate()}</b><span class="mini"><i style="width:${p}%"></i></span></button>`}
-  h+=`<div class="strip">${chips}</div>`;
+  h+=`<div class="strip">${chips(d,t)}</div>`;
   const st=streak();
   h+=`<p class="stats"><span>${FLOWER}<span>${st?`<b>${st}</b> ${st===1?'Tag':'Tage'} am Stück alles erledigt`:'Serie startet mit dem ersten vollen Tag'}</span></span><span><span><b>${hrs(weekHours())}</b> geübt diese Woche</span></span></p>`;
   let b='';
@@ -449,7 +449,7 @@ document.addEventListener('click',e=>{
   else if(a==='copy'){try{navigator.clipboard.writeText(dump()).then(()=>toast('Kopiert'),()=>toast('Kopieren ging nicht'))}catch(err){toast('Kopieren ging nicht')}}
   else if(a==='rpaste')restore($('#rtext').value);
 });
-function go(k){if(k===sel)return;anim=(k>sel?'inL':'inR');sel=k;render()}
+function go(k){if(k===sel)return;if(k<S.start&&k<key(today()))return;anim=(k>sel?'inL':'inR');sel=k;render()}
 document.addEventListener('submit',e=>{if(e.target.id!=='oform')return;e.preventDefault();const v=$('#oin').value.trim();if(!v)return;(S.once[e.target.dataset.k||sel]??=[]).push({id:uid(),n:v});save();closeSheet();render();toast('Hinzugefügt')});
 let tx=null;
 document.addEventListener('touchstart',e=>{if(view!=='heute'||!$('#sheet').hidden||e.target.closest('.strip')){tx=null;return}const p=e.touches[0];tx=[p.clientX,p.clientY]},{passive:true});
@@ -465,7 +465,12 @@ document.addEventListener('change',e=>{
   if(e.target.id==='rfile'){const f=e.target.files?.[0];if(f)f.text().then(restore)}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;const k=key(today());if(k!==lastDay){lastDay=k;sel=k;if(!editing)render()}});
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){hiddenAt=Date.now();return}
+  const k=key(today()),away=hiddenAt&&Date.now()-hiddenAt>10*60*1000;
+  if(k!==lastDay||away){lastDay=k;sel=k;if(!editing&&$('#sheet').hidden){view='heute';render();scrollTo(0,0)}}});
+document.addEventListener('scroll',e=>{const st=e.target;if(!st.classList?.contains('strip'))return;
+  if(st.scrollLeft+st.clientWidth>st.scrollWidth-300){const d=parse(sel),t=today(),from=addD(stripEnd(d,t),1);ahead+=60;let h='';for(let x=from,e2=stripEnd(d,t);x<=e2;x=addD(x,1))h+=chip(x);st.insertAdjacentHTML('beforeend',h)}},true);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 
